@@ -1,56 +1,58 @@
-return {
-  "nvim-telescope/telescope.nvim",
-  branch = "0.1.x",
-  dependencies = {
-    "nvim-lua/plenary.nvim",
-    "nvim-telescope/telescope-symbols.nvim", -- not neccessary but related
-    { "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
-    "nvim-tree/nvim-web-devicons",
-    "nvim-telescope/telescope-live-grep-raw.nvim",
+vim.api.nvim_create_autocmd('PackChanged', {
+  callback = function(ev)
+    local name, kind = ev.data.spec.name, ev.data.kind
+    if name == 'telescope-fzf-native.nvim' and (kind == 'update' or kind == 'install') then
+      if not ev.data.active then vim.cmd.packadd('telescope-fzf-native.nvim') end
+      vim.fn.jobstart({ 'make' }, { cwd = ev.data.spec.path })
+    end
+  end,
+})
+
+vim.pack.add({
+  'https://github.com/nvim-lua/plenary.nvim',
+  'https://github.com/nvim-telescope/telescope-fzf-native.nvim',
+  'https://github.com/nvim-telescope/telescope-live-grep-args.nvim',
+  'https://github.com/nvim-telescope/telescope.nvim',
+})
+
+local telescope = require('telescope')
+local builtin = require('telescope.builtin')
+local actions = require('telescope.actions')
+local lga_actions = require('telescope-live-grep-args.actions')
+
+telescope.setup({
+  defaults = {
+    path_display = { 'smart' },
+    mappings = {
+      i = {
+        ['<C-k>'] = actions.move_selection_previous,
+        ['<C-j>'] = actions.move_selection_next,
+        ['<C-q>'] = actions.send_selected_to_qflist + actions.open_qflist,
+        ['<esc>'] = actions.close,
+      },
+    },
   },
-  config = function()
-    local telescope = require("telescope")
-    local builtin = require('telescope.builtin')
-    local actions = require("telescope.actions")
-    local transform_mod = require("telescope.actions.mt").transform_mod
-
-    local trouble = require("trouble")
-    local trouble_telescope = require("trouble.sources.telescope")
-
-    -- or create your custom action
-    local custom_actions = transform_mod({
-      open_trouble_qflist = function(prompt_bufnr)
-        trouble.toggle("quickfix")
-      end,
-    })
-
-    telescope.setup({
-      defaults = {
-        path_display = { "smart" },
-        mappings = {
-          i = {
-            ["<C-k>"] = actions.move_selection_previous, -- move to prev result
-            ["<C-j>"] = actions.move_selection_next, -- move to next result
-            ["<C-q>"] = actions.send_selected_to_qflist + custom_actions.open_trouble_qflist,
-            ["<C-t>"] = trouble_telescope.open,
-            ["<esc>"] = actions.close,
-            ["<c-f>"] = trouble.open_with_trouble
-          },
+  extensions = {
+    live_grep_args = {
+      auto_quoting = true,
+      mappings = {
+        i = {
+          ['<C-k>'] = lga_actions.quote_prompt(),
+          ['<C-i>'] = lga_actions.quote_prompt({ postfix = ' --iglob ' }),
         },
       },
-    })
+    },
+  },
+})
 
-    telescope.load_extension('live_grep_args')
-    telescope.load_extension("fzf")
+telescope.load_extension('fzf')
+telescope.load_extension('live_grep_args')
 
-    -- set keymaps
-    local keymap = vim.keymap.set -- for conciseness
-
-    keymap('n', '<leader>ff', function() builtin.find_files({ hidden = true }) end, { silent = true })
-    keymap('n', '<leader>fa', function() builtin.live_grep() end, { silent = true })
-    keymap('n', '<leader>fs', builtin.grep_string, { silent = true })
-    keymap('n', '<leader>fb', builtin.oldfiles, { silent = true })
-    keymap('n', '<leader>fh', builtin.help_tags, { silent = true })
-    keymap('n', ';', function() builtin.buffers({ sort_lastused = true }) end, { silent = true })
-end,
-}
+local map = vim.keymap.set
+map('n', '<leader>ff', function() builtin.find_files({ hidden = true }) end, { silent = true, desc = 'Find files' })
+map('n', '<leader>fa', telescope.extensions.live_grep_args.live_grep_args, { silent = true, desc = 'Live grep' })
+map('n', '<leader>fs', builtin.grep_string, { silent = true, desc = 'Grep string under cursor' })
+map('n', '<leader>fb', builtin.oldfiles, { silent = true, desc = 'Recent files' })
+map('n', '<leader>fh', builtin.help_tags, { silent = true, desc = 'Help tags' })
+map('n', '<leader>fk', builtin.keymaps, { silent = true, desc = 'Keymaps' })
+map('n', ';', function() builtin.buffers({ sort_lastused = true, sort_mru = true }) end, { silent = true, desc = 'Buffers' })

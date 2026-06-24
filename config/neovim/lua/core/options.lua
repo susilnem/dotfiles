@@ -1,48 +1,71 @@
-local opt = vim.opt
--- Set highlight on search
-opt.hlsearch = true
+-- Leader must be set before plugins load
+vim.g.mapleader = ','
+vim.g.maplocalleader = '\\'
 
--- Make line numbers default
+local opt = vim.opt
+
 opt.number = true
 opt.relativenumber = true
+opt.cursorline = true
+opt.signcolumn = 'yes'
 
--- Disable mouse mode
 opt.mouse = 'a'
+opt.clipboard = 'unnamedplus'
 
--- Enable break indent
-opt.breakindent = true
+opt.tabstop = 4
+opt.shiftwidth = 4
+opt.expandtab = true
+opt.autoindent = true
+opt.smartindent = true
 
--- Save undo history
-opt.undofile = true
+opt.wrap = false
+opt.scrolloff = 5
+opt.sidescrolloff = 8
 
--- Case insensitive searching UNLESS /C or capital in search
+opt.hlsearch = true
+opt.incsearch = true
 opt.ignorecase = true
 opt.smartcase = true
 
--- Decrease update time
-opt.updatetime = 4000
-opt.signcolumn = 'yes'
-
--- Clipboard
-opt.clipboard = 'unnamedplus'
-
--- Set completeopt to have a better completion experience
-opt.completeopt = 'menuone,noselect'
-
--- Concealer for Neorg
-opt.conceallevel=2
-
--- spliting windows
+opt.termguicolors = true
+opt.background = 'dark'
 opt.splitright = true
 opt.splitbelow = true
 
--- Set colorscheme
-opt.termguicolors = true
-opt.background = 'dark'
+opt.undofile = true
+opt.swapfile = false
+opt.backup = false
 
--- [[ Basic Keymaps ]]
--- Set <space> as the leader key
--- See `:help mapleader`
---  NOTE: Must happen before plugins are required (otherwise wrong leader will be used)
-vim.g.mapleader = ' '
-vim.g.maplocalleader = '\\'
+opt.updatetime = 250
+opt.timeoutlen = 300
+
+opt.completeopt = 'menuone,noselect'
+opt.conceallevel = 2
+
+opt.hidden = true
+opt.laststatus = 3
+
+-- Filetype-specific indentation
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = { 'javascript', 'typescript', 'typescriptreact', 'javascriptreact', 'json', 'yaml', 'html', 'css', 'svelte', 'graphql' },
+  callback = function()
+    opt.tabstop = 2
+    opt.shiftwidth = 2
+  end,
+})
+
+-- OSC52 clipboard for SSH sessions
+if vim.env.SSH_TTY ~= nil then
+  local osc52 = require('vim.ui.clipboard.osc52')
+  vim.g.clipboard = {
+    name = 'OSC 52',
+    copy = {
+      ['+'] = osc52.copy('+'),
+      ['*'] = osc52.copy('*'),
+    },
+    paste = {
+      ['+'] = osc52.paste('+'),
+      ['*'] = osc52.paste('*'),
+    },
+  }
+end
